@@ -358,8 +358,10 @@ def main():
     #################
     # Read references
     #################
-    full_refs = [[] for x in range(max(len(concat_ref_files[0]), args.num_refs))]
+    max_refs = max(args.num_refs, max(map(len, concat_ref_files)))
+    full_refs = [[] for _ in range(max_refs)]
     for ref_files in concat_ref_files:
+        first_ref_offset = len(full_refs[0])
         for refno, ref_file in enumerate(ref_files):
             for lineno, line in enumerate(smart_open(ref_file, encoding=args.encoding), 1):
                 line = line.rstrip()
@@ -375,6 +377,12 @@ def main():
                         sys.exit(17)
                     for refno, ref in enumerate(refs):
                         full_refs[refno].append(ref)
+
+        if args.num_refs == 1:
+            # Keep the reference streams aligned across test sets with fewer refs.
+            segment_count = len(full_refs[0]) - first_ref_offset
+            for stream in full_refs[len(ref_files):]:
+                stream.extend([None] * segment_count)
 
     # Decide on the number of final references, override the argument
     args.num_refs = len(full_refs)
